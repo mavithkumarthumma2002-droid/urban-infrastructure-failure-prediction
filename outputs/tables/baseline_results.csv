@@ -1,0 +1,3 @@
+Model,Validation F1,Validation accuracy
+Always 'no failure',0.0,0.637
+Logistic regression (default),0.925,0.945
