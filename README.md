@@ -22,6 +22,17 @@ Problems found while exploring the data and what was done about them:
 - 13 cells are missing after this. They are filled with the training-set
   median inside the model pipeline later, so the test data can't leak in.
 
+## Split and metric
+
+- 60% train, 20% validation, 20% test (273 / 91 / 92 rows), stratified on
+  `failure` so every part keeps about 37% failures. The test set is only
+  used once, at the very end.
+- Median fill, scaling and one-hot encoding happen inside a scikit-learn
+  pipeline that is fitted on the training rows only.
+- Models are compared on F1 for the failure class. A dummy model that always
+  predicts "no failure" already gets 64% accuracy on the validation set but
+  an F1 of 0, so accuracy on its own would be misleading.
+
 ## How to run
 
 Python 3.9 or newer, from the project root:
@@ -32,7 +43,7 @@ python main.py
 ```
 
 `python main.py` runs every step in order, or name the steps to run,
-e.g. `python main.py explore clean`. Charts go to `outputs/figures/` and
+e.g. `python main.py clean split`. Charts go to `outputs/figures/` and
 tables to `outputs/tables/`.
 
 ## Tests
