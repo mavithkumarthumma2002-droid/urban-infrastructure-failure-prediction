@@ -8,11 +8,12 @@ everything once first.
 """
 import sys
 
-from src import cleaning, data
+from src import cleaning, data, split
 
 STEPS = {
     "explore": data.main,
     "clean": cleaning.main,
+    "split": split.main,
 }
 
 
