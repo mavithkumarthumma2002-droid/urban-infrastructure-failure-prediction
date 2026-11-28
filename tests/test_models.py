@@ -28,6 +28,13 @@ def test_evaluate_gives_valid_scores():
     assert results["Validation accuracy"].between(0, 1).all()
 
 
+def test_evaluate_with_no_models_raises():
+    df, _ = clean_data(load_data())
+    train, val, _ = split_data(df)
+    with pytest.raises(RuntimeError):
+        evaluate([], train, val)
+
+
 def test_best_per_type_keeps_first_on_tie():
     results = pd.DataFrame({
         "Model": ["A", "A", "B"],

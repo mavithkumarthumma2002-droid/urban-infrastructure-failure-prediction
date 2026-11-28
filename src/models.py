@@ -53,7 +53,12 @@ def evaluate(models, train, val):
 
     rows = []
     for family, params, model in models:
-        pipe = build_pipeline(model).fit(X_train, y_train)
+        try:
+            pipe = build_pipeline(model).fit(X_train, y_train)
+        except ValueError as err:
+            # skip a setting that fails instead of losing the whole run
+            print(f"  skipped {family} {params}: {err}")
+            continue
         pred = pipe.predict(X_val)
         rows.append({
             "Model": family,
@@ -61,6 +66,8 @@ def evaluate(models, train, val):
             "Validation F1": round(f1_score(y_val, pred, zero_division=0), 3),
             "Validation accuracy": round(accuracy_score(y_val, pred), 3),
         })
+    if not rows:
+        raise RuntimeError("No model could be trained")
     return pd.DataFrame(rows)
 
 
