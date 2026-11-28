@@ -6,11 +6,14 @@ showed that accuracy is misleading with only 37% failures.
 
     python main.py models
 """
+import pandas as pd
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score
 from sklearn.neural_network import MLPClassifier
 from sklearn.tree import DecisionTreeClassifier
 
 from src.config import RANDOM_STATE
+from src.preprocessing import build_pipeline, x_y
 
 # C and alpha change things multiplicatively, so they go up in steps of x10.
 # Tree depth and hidden layer size go from small (underfit) to large (overfit).
@@ -38,3 +41,20 @@ def candidate_models():
                            MLPClassifier(hidden_layer_sizes=hidden, alpha=alpha,
                                          max_iter=2000, random_state=RANDOM_STATE)))
     return models
+
+
+def evaluate(models, train, val):
+    X_train, y_train = x_y(train)
+    X_val, y_val = x_y(val)
+
+    rows = []
+    for family, params, model in models:
+        pipe = build_pipeline(model).fit(X_train, y_train)
+        pred = pipe.predict(X_val)
+        rows.append({
+            "Model": family,
+            "Hyperparameters": params,
+            "Validation F1": round(f1_score(y_val, pred, zero_division=0), 3),
+            "Validation accuracy": round(accuracy_score(y_val, pred), 3),
+        })
+    return pd.DataFrame(rows)
