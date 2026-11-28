@@ -6,13 +6,16 @@ showed that accuracy is misleading with only 37% failures.
 
     python main.py models
 """
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.neural_network import MLPClassifier
 from sklearn.tree import DecisionTreeClassifier
 
-from src.config import RANDOM_STATE, TABLES_DIR
+from src.config import FIGURES_DIR, RANDOM_STATE, TABLES_DIR
 from src.preprocessing import build_pipeline, x_y
 from src.split import load_split
 
@@ -67,7 +70,24 @@ def best_per_type(results):
     return ordered.groupby("Model", sort=False).head(1)
 
 
+def plot_tuning(results, out_file):
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4), sharey=True)
+    for ax, family in zip(axes, ["Logistic regression", "Decision tree", "Neural network"]):
+        sub = results[results["Model"] == family]
+        labels = sub["Hyperparameters"].str.replace(", ", "\n")
+        ax.plot(range(len(sub)), sub["Validation F1"], marker="o")
+        ax.set_xticks(range(len(sub)))
+        ax.set_xticklabels(labels, rotation=90, fontsize=8)
+        ax.set_title(family)
+        ax.grid(alpha=0.3)
+    axes[0].set_ylabel("Validation F1")
+    fig.tight_layout()
+    fig.savefig(out_file, dpi=150)
+    plt.close(fig)
+
+
 def main():
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     TABLES_DIR.mkdir(parents=True, exist_ok=True)
     train, val, _ = load_split()
 
@@ -76,6 +96,7 @@ def main():
 
     results.to_csv(TABLES_DIR / "model_results.csv", index=False)
     best.to_csv(TABLES_DIR / "best_per_model.csv", index=False)
+    plot_tuning(results, FIGURES_DIR / "tuning_f1.png")
 
     print(results.to_string(index=False))
     print("\nBest of each type:")
