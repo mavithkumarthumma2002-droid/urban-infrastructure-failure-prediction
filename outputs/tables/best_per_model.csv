@@ -1,0 +1,4 @@
+Model,Hyperparameters,Validation F1,Validation accuracy
+Logistic regression,C=10,0.939,0.956
+Neural network,"hidden=(20,), alpha=1.0",0.939,0.956
+Decision tree,max_depth=4,0.886,0.912

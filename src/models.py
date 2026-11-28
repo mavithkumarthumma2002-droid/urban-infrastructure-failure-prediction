@@ -12,8 +12,9 @@ from sklearn.metrics import accuracy_score, f1_score
 from sklearn.neural_network import MLPClassifier
 from sklearn.tree import DecisionTreeClassifier
 
-from src.config import RANDOM_STATE
+from src.config import RANDOM_STATE, TABLES_DIR
 from src.preprocessing import build_pipeline, x_y
+from src.split import load_split
 
 # C and alpha change things multiplicatively, so they go up in steps of x10.
 # Tree depth and hidden layer size go from small (underfit) to large (overfit).
@@ -58,3 +59,28 @@ def evaluate(models, train, val):
             "Validation accuracy": round(accuracy_score(y_val, pred), 3),
         })
     return pd.DataFrame(rows)
+
+
+def best_per_type(results):
+    # stable sort keeps the original order on ties, so the simpler setting wins
+    ordered = results.sort_values("Validation F1", ascending=False, kind="stable")
+    return ordered.groupby("Model", sort=False).head(1)
+
+
+def main():
+    TABLES_DIR.mkdir(parents=True, exist_ok=True)
+    train, val, _ = load_split()
+
+    results = evaluate(candidate_models(), train, val)
+    best = best_per_type(results)
+
+    results.to_csv(TABLES_DIR / "model_results.csv", index=False)
+    best.to_csv(TABLES_DIR / "best_per_model.csv", index=False)
+
+    print(results.to_string(index=False))
+    print("\nBest of each type:")
+    print(best.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
