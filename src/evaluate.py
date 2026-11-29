@@ -37,7 +37,7 @@ def choose_final(results, models):
     return int(results["Validation F1"].idxmax())
 
 
-def test_scores(y_true, y_pred):
+def compute_test_scores(y_true, y_pred):
     tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
     return {
         "accuracy": accuracy_score(y_true, y_pred),
@@ -94,7 +94,7 @@ def main():
     X_test, y_test = x_y(test)
 
     final = build_pipeline(clone(model)).fit(X_tv, y_tv)
-    scores = test_scores(y_test, final.predict(X_test))
+    scores = compute_test_scores(y_test, final.predict(X_test))
     scores["model"] = f"{family} ({params})"
     (TABLES_DIR / "test_scores.json").write_text(json.dumps(scores, indent=2), encoding="utf-8")
     plot_confusion(scores, len(test), FIGURES_DIR / "confusion_matrix_test.png")

@@ -1,8 +1,7 @@
 import pandas as pd
 import pytest
 
-from src.evaluate import choose_final
-from src.evaluate import test_scores as compute_test_scores
+from src.evaluate import choose_final, compute_test_scores
 from src.models import candidate_models
 
 
