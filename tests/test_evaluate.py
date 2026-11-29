@@ -26,6 +26,19 @@ def test_empty_results_raise():
         choose_final(make_results([], models), models)
 
 
+def test_results_out_of_date_raise():
+    models = candidate_models()
+    with pytest.raises(ValueError, match="rerun"):
+        choose_final(make_results([0.9, 0.8], models), models)
+
+
+def test_results_in_wrong_order_raise():
+    models = candidate_models()
+    results = make_results([0.5] * len(models), models).iloc[::-1].reset_index(drop=True)
+    with pytest.raises(ValueError, match="rerun"):
+        choose_final(results, models)
+
+
 def test_scores_from_known_predictions():
     y_true = [1, 1, 1, 0, 0, 0, 0, 0]
     y_pred = [1, 1, 0, 0, 0, 0, 0, 1]

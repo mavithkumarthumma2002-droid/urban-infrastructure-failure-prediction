@@ -34,6 +34,9 @@ def choose_final(results, models):
     """
     if results.empty:
         raise ValueError("results table is empty")
+    # row i of the results has to be model i, otherwise we'd pick the wrong one
+    if list(results["Hyperparameters"]) != [params for _, params, _ in models]:
+        raise ValueError("results and candidate list don't match - rerun `python main.py models`")
     return int(results["Validation F1"].idxmax())
 
 
