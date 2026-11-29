@@ -8,12 +8,16 @@
 """
 import json
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 from sklearn.base import clone
-from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score,
-                             recall_score)
+from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, confusion_matrix,
+                             f1_score, precision_score, recall_score)
 
-from src.config import TABLES_DIR
+from src.config import FIGURES_DIR, TABLES_DIR
 from src.models import candidate_models
 from src.preprocessing import build_pipeline, x_y
 from src.split import load_split
@@ -41,11 +45,23 @@ def test_scores(y_true, y_pred):
     }
 
 
+def plot_confusion(scores, n, out_file):
+    cm = [[scores["tn"], scores["fp"]], [scores["fn"], scores["tp"]]]
+    fig, ax = plt.subplots(figsize=(4.5, 4))
+    ConfusionMatrixDisplay(np.array(cm),
+                           display_labels=["No failure", "Failure"]).plot(ax=ax, colorbar=False, cmap="Blues")
+    ax.set_title(f"Test set (n={n})")
+    fig.tight_layout()
+    fig.savefig(out_file, dpi=150)
+    plt.close(fig)
+
+
 def main():
     results_file = TABLES_DIR / "model_results.csv"
     if not results_file.exists():
         raise FileNotFoundError("model_results.csv not found - run `python main.py models` first")
 
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
     results = pd.read_csv(results_file)
     models = candidate_models()
     best = choose_final(results, models)
@@ -61,6 +77,7 @@ def main():
     scores = test_scores(y_test, final.predict(X_test))
     scores["model"] = f"{family} ({params})"
     (TABLES_DIR / "test_scores.json").write_text(json.dumps(scores, indent=2), encoding="utf-8")
+    plot_confusion(scores, len(test), FIGURES_DIR / "confusion_matrix_test.png")
 
     print(json.dumps(scores, indent=2))
 
