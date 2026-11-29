@@ -1,0 +1,11 @@
+,F1 drop
+inspection_season,0.127
+asset_density,0.022
+surface_debris,0.015
+material_flexibility,0.015
+infrastructure_age,0.003
+recent_precipitation,0.001
+vibration_exposure,0.0
+moisture_stress,0.0
+structural_mass_ratio,-0.001
+inspection_window,-0.013
