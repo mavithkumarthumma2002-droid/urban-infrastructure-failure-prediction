@@ -46,6 +46,20 @@ depth and hidden size go from small (underfitting) to large (overfitting).
 Best of each type: logistic regression C=10 (F1 0.939), neural network (20,)
 alpha=1.0 (F1 0.939), decision tree max_depth=4 (F1 0.886).
 
+## Results
+
+Logistic regression (C=10) and the neural network tie on validation F1, so
+the simpler, easier to explain logistic regression was chosen. It was
+retrained on train + validation and tested once on the 92 test blocks:
+
+| Accuracy | Precision | Recall | F1 |
+|---|---|---|---|
+| 0.924 | 0.909 | 0.882 | 0.896 |
+
+30 of 34 failures caught, 3 false alarms out of 58 safe blocks. Permutation
+importance shows the inspection season matters far more than anything else:
+3% of winter blocks failed against 86% of summer blocks.
+
 ## How to run
 
 Python 3.9 or newer, from the project root:
@@ -56,7 +70,7 @@ python main.py
 ```
 
 `python main.py` runs every step in order, or name the steps to run,
-e.g. `python main.py models`. Charts go to `outputs/figures/` and
+e.g. `python main.py models evaluate`. Charts go to `outputs/figures/` and
 tables to `outputs/tables/`.
 
 ## Tests
