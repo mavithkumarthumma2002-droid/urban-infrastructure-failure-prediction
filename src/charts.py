@@ -32,12 +32,13 @@ ACCENT = "#E8702A"
 WIDE = 12.6
 NARROW = 6.4
 
-plt.rcParams.update({
+# only used inside main(), so the other charts in the project keep the default style
+POSTER_STYLE = {
     "font.size": 12,
     "font.family": "Calibri",
     "axes.spines.top": False,
     "axes.spines.right": False,
-})
+}
 
 
 def need(path, step):
@@ -101,9 +102,10 @@ def main():
     scores = json.loads(need(TABLES_DIR / "test_scores.json", "evaluate").read_text())
     imp = pd.read_csv(need(TABLES_DIR / "feature_importance.csv", "evaluate"), index_col=0)["F1 drop"]
 
-    cleaning_chart(raw, clean, FIGURES_DIR / "poster_cleaning.png")
-    confusion_chart(scores, FIGURES_DIR / "poster_confusion_matrix.png")
-    importance_chart(imp, FIGURES_DIR / "poster_importance.png")
+    with plt.rc_context(POSTER_STYLE):
+        cleaning_chart(raw, clean, FIGURES_DIR / "poster_cleaning.png")
+        confusion_chart(scores, FIGURES_DIR / "poster_confusion_matrix.png")
+        importance_chart(imp, FIGURES_DIR / "poster_importance.png")
     print("Saved the three poster charts")
 
 
