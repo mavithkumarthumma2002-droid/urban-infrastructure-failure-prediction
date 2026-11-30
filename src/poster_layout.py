@@ -7,9 +7,11 @@ end up different from the analysis.
 All positions and sizes are in centimetres.
 """
 import math
+from pathlib import Path
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
+from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN
 from pptx.util import Cm, Pt
 
@@ -96,3 +98,20 @@ class Poster:
                 r.font.bold = style.get("bold", False)
                 r.font.color.rgb = style.get("color", color)
         return height
+
+    def box(self, x, y, w, h, fill, shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.04):
+        s = self.shapes.add_shape(shape, Cm(x), Cm(y), Cm(w), Cm(h))
+        s.fill.solid()
+        s.fill.fore_color.rgb = fill
+        s.line.fill.background()
+        s.shadow.inherit = False
+        if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
+            s.adjustments[0] = radius
+        return s
+
+    def picture(self, path, x, y, w):
+        path = Path(path)
+        if not path.exists():
+            raise FileNotFoundError(f"Chart {path.name} is missing - run `python main.py charts`")
+        pic = self.shapes.add_picture(str(path), Cm(x), Cm(y), width=Cm(w))
+        return pic.height.cm
