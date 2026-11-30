@@ -1,0 +1,98 @@
+"""Helpers for building the A3 poster with python-pptx.
+
+The brief wants A3 and 12pt text. Doing it in code means the tables are
+filled straight from the result files, so the numbers on the poster can't
+end up different from the analysis.
+
+All positions and sizes are in centimetres.
+"""
+import math
+
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.text import PP_ALIGN
+from pptx.util import Cm, Pt
+
+PAGE_W, PAGE_H = 29.7, 42.0   # A3 portrait
+MARGIN = 1.2
+GUTTER = 0.7    # space between the two columns
+GAP = 0.4       # space between section cards
+PAD = 0.35      # padding inside a card
+COL_W = (PAGE_W - 2 * MARGIN - GUTTER) / 2
+LEFT_X = MARGIN
+RIGHT_X = MARGIN + COL_W + GUTTER
+INNER_W = COL_W - 2 * PAD
+
+FONT = "Calibri"
+DARK = RGBColor(0x37, 0x47, 0x4F)
+ACCENT = RGBColor(0xE8, 0x70, 0x2A)
+ACCENT_SOFT = RGBColor(0xFB, 0xE3, 0xD3)
+CARD = RGBColor(0xF2, 0xF4, 0xF5)
+HEAD_FILL = RGBColor(0xCF, 0xD8, 0xDC)
+WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+GREY = RGBColor(0x60, 0x6B, 0x71)
+
+PT_TO_CM = 0.03528
+
+
+def estimate_lines(text, width_cm, size):
+    """Rough number of lines a piece of Calibri text needs in a box.
+
+    0.0142 cm per point is about the average width of a Calibri character.
+    Measured by eye on a few test boxes, it doesn't need to be exact.
+    """
+    if width_cm <= 0:
+        raise ValueError("width must be positive")
+    chars_per_line = width_cm / (0.0142 * size)
+    return max(1, math.ceil(len(text) / chars_per_line))
+
+
+def bold(text):
+    return (text, {"bold": True})
+
+
+class Poster:
+    def __init__(self):
+        self.prs = Presentation()
+        self.prs.slide_width = Cm(PAGE_W)
+        self.prs.slide_height = Cm(PAGE_H)
+        self.slide = self.prs.slides.add_slide(self.prs.slide_layouts[6])   # blank layout
+        self.shapes = self.slide.shapes
+        self.last_card = None
+
+    def text(self, x, y, w, paragraphs, size=12, color=DARK, align=PP_ALIGN.LEFT,
+             hanging=0.0, space_after=0.12):
+        """Add a text box and return its estimated height.
+
+        Each paragraph is either a plain string or a list of (text, style) runs,
+        where style can set size, bold and color.
+        """
+        paragraphs = [[(p, {})] if isinstance(p, str) else p for p in paragraphs]
+        height = 0.0
+        for runs in paragraphs:
+            text = "".join(t for t, _ in runs)
+            biggest = max(s.get("size", size) for _, s in runs)
+            height += estimate_lines(text, w - hanging, biggest) * biggest * PT_TO_CM * 1.15 + space_after
+
+        box = self.shapes.add_textbox(Cm(x), Cm(y), Cm(w), Cm(height))
+        tf = box.text_frame
+        tf.word_wrap = True
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+
+        for i, runs in enumerate(paragraphs):
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+            p.alignment = align
+            p.space_after = Cm(space_after)
+            if hanging:
+                # hanging indent for numbered lists (python-pptx has no direct setting)
+                pPr = p._p.get_or_add_pPr()
+                pPr.set("marL", str(Cm(hanging)))
+                pPr.set("indent", str(-Cm(hanging)))
+            for text, style in runs:
+                r = p.add_run()
+                r.text = text
+                r.font.name = FONT
+                r.font.size = Pt(style.get("size", size))
+                r.font.bold = style.get("bold", False)
+                r.font.color.rgb = style.get("color", color)
+        return height
