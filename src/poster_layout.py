@@ -12,7 +12,7 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import PP_ALIGN
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Cm, Pt
 
 PAGE_W, PAGE_H = 29.7, 42.0   # A3 portrait
@@ -108,6 +108,52 @@ class Poster:
         if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
             s.adjustments[0] = radius
         return s
+
+    def table(self, x, y, col_widths, rows, row_h=0.6, highlight=(), header_cols=1):
+        """rows[0] is the header row. highlight is a set of (row, col) cells shown in orange.
+        header_cols = how many columns on the left are labels (0 for a normal table)."""
+        if not rows or any(len(r) != len(col_widths) for r in rows):
+            raise ValueError("every row needs one value per column")
+
+        # words wrap as a whole, so leave some slack on the width
+        lines = [max(estimate_lines(c, (col_widths[j] - 0.3) * 0.9, 12) for j, c in enumerate(r)) for r in rows]
+        heights = [row_h + (n - 1) * 0.52 for n in lines]
+
+        frame = self.shapes.add_table(len(rows), len(col_widths), Cm(x), Cm(y),
+                                      Cm(sum(col_widths)), Cm(sum(heights)))
+        table = frame.table
+        table.first_row = False
+        table.horz_banding = False
+        for j, w in enumerate(col_widths):
+            table.columns[j].width = Cm(w)
+
+        for i, row in enumerate(rows):
+            table.rows[i].height = Cm(heights[i])
+            for j, value in enumerate(row):
+                cell = table.cell(i, j)
+                is_head = i == 0 or j < header_cols
+                is_best = (i, j) in highlight
+                cell.fill.solid()
+                if is_best:
+                    cell.fill.fore_color.rgb = ACCENT_SOFT
+                elif is_head:
+                    cell.fill.fore_color.rgb = HEAD_FILL
+                else:
+                    cell.fill.fore_color.rgb = WHITE
+                cell.margin_left = cell.margin_right = Cm(0.15)
+                cell.margin_top = cell.margin_bottom = Cm(0.04)
+                cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+
+                p = cell.text_frame.paragraphs[0]
+                r = p.add_run()
+                r.text = str(value)
+                r.font.name = FONT
+                r.font.size = Pt(12)
+                r.font.bold = is_head or is_best
+                r.font.color.rgb = DARK
+                if header_cols and j >= header_cols:
+                    p.alignment = PP_ALIGN.CENTER
+        return sum(heights)
 
     def picture(self, path, x, y, w):
         path = Path(path)
