@@ -109,6 +109,11 @@ class Poster:
             s.adjustments[0] = radius
         return s
 
+    def send_to_back(self, shape):
+        tree = self.shapes._spTree
+        tree.remove(shape._element)
+        tree.insert(2, shape._element)
+
     def table(self, x, y, col_widths, rows, row_h=0.6, highlight=(), header_cols=1):
         """rows[0] is the header row. highlight is a set of (row, col) cells shown in orange.
         header_cols = how many columns on the left are labels (0 for a normal table)."""
@@ -161,3 +166,41 @@ class Poster:
             raise FileNotFoundError(f"Chart {path.name} is missing - run `python main.py charts`")
         pic = self.shapes.add_picture(str(path), Cm(x), Cm(y), width=Cm(w))
         return pic.height.cm
+
+    def section(self, x, y, number, title, build):
+        """Grey card with a numbered circle and a heading.
+
+        build(x, y, w) draws the content and returns its height, the card is
+        then sized to fit around it. Returns the y position for the next card.
+        """
+        circle = self.box(x + PAD, y + PAD, 0.85, 0.85, ACCENT, shape=MSO_SHAPE.OVAL)
+        tf = circle.text_frame
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = tf.paragraphs[0]
+        p.alignment = PP_ALIGN.CENTER
+        r = p.add_run()
+        r.text = str(number)
+        r.font.name = FONT
+        r.font.size = Pt(15)
+        r.font.bold = True
+        r.font.color.rgb = WHITE
+
+        self.text(x + PAD + 1.1, y + PAD + 0.03, INNER_W - 1.1, [[(title, {"bold": True, "size": 18})]],
+                  space_after=0)
+        top = y + PAD + 1.15
+        used = build(x + PAD, top, INNER_W)
+        height = (top - y) + used + PAD
+
+        card = self.box(x, y, COL_W, height, CARD, radius=0.025)
+        self.send_to_back(card)
+        self.last_card = card
+        print(f"  section {number}: {y:5.1f} -> {y + height:5.1f} cm")
+        return y + height + GAP
+
+    def save(self, path, title=""):
+        props = self.prs.core_properties
+        props.title = title
+        props.author = ""
+        props.last_modified_by = ""
+        self.prs.save(str(path))
