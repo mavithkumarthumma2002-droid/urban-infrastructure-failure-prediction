@@ -25,6 +25,7 @@ LEFT_X = MARGIN
 RIGHT_X = MARGIN + COL_W + GUTTER
 INNER_W = COL_W - 2 * PAD
 
+MIN_FONT = 12
 FONT = "Calibri"
 DARK = RGBColor(0x37, 0x47, 0x4F)
 ACCENT = RGBColor(0xE8, 0x70, 0x2A)
@@ -69,6 +70,9 @@ class Poster:
         Each paragraph is either a plain string or a list of (text, style) runs,
         where style can set size, bold and color.
         """
+        if size < MIN_FONT:
+            raise ValueError(f"font size {size} is below the {MIN_FONT}pt minimum")
+
         paragraphs = [[(p, {})] if isinstance(p, str) else p for p in paragraphs]
         height = 0.0
         for runs in paragraphs:
