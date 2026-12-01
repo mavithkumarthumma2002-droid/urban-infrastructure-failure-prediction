@@ -7,6 +7,7 @@ end up different from the analysis.
 All positions and sizes are in centimetres.
 """
 import math
+from datetime import datetime
 from pathlib import Path
 
 from pptx import Presentation
@@ -203,8 +204,14 @@ class Poster:
         return y + height + GAP
 
     def save(self, path, title=""):
+        # the default template still has its own description and 2013 dates in it
+        # (pptx stores these times as UTC)
+        now = datetime.utcnow()
         props = self.prs.core_properties
         props.title = title
         props.author = ""
         props.last_modified_by = ""
+        props.comments = ""
+        props.created = now
+        props.modified = now
         self.prs.save(str(path))
