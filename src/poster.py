@@ -11,7 +11,7 @@ import json
 import pandas as pd
 from pptx.enum.text import PP_ALIGN
 
-from src.config import POSTER_DIR, TABLES_DIR
+from src.config import FIGURES_DIR, POSTER_DIR, TABLES_DIR
 from src.poster_layout import ACCENT, GAP, GREY, LEFT_X, MARGIN, PAGE_H, PAGE_W, Poster, bold
 from src.split import load_split
 
@@ -63,6 +63,7 @@ def build(poster, data):
     n_train, n_val, n_test = data["split"]
     n_total = n_train + n_val + n_test
     season = data["season"]
+    imp = data["importance"]
     winter, summer = round(season["winter"] * 100), round(season["summer"] * 100)
     n_models = len(results)
 
@@ -112,9 +113,29 @@ def build(poster, data):
              f"{summer}% in summer.", {})]])
         return h
 
+    def cleaning(x, y, w):
+        h = poster.picture(FIGURES_DIR / "poster_cleaning.png", x, y, w) + 0.25
+        h += poster.text(x, y + h, w, [
+            [bold("Error: "), ("two blocks have material_flexibility = 91.16, far outside all others "
+                               "(25 to 40.5); the same value in unrelated blocks means an entry error.", {})],
+            [bold("Operation: "), ("set both to missing, filled later with the training median.", {})],
+        ])
+        return h
+
+    def insight(x, y, w):
+        others = imp.drop("inspection_season").max()
+        h = poster.picture(FIGURES_DIR / "poster_importance.png", x, y, w) + 0.25
+        h += poster.text(x, y + h, w, [[bold("Season drives the model: "),
+            (f"shuffling it cuts test F1 by {imp['inspection_season']:.2f}, no other variable by more than "
+             f"{others:.2f}. Failures rise from {winter}% in winter to {summer}% in summer; most numeric "
+             "stresses also peak in summer, so they add little on top of season.", {})]])
+        return h
+
     y = poster.section(LEFT_X, top, 2, "Method: the steps we followed", method)
     y = poster.section(LEFT_X, y, 3, "Variables and how they were treated", variables)
-    return y - GAP
+    y = poster.section(LEFT_X, y, 4, "Data cleaning with a histogram", cleaning)
+    left_bottom = poster.section(LEFT_X, y, 7, "Extra insight: what drives failure?", insight) - GAP
+    return left_bottom
 
 
 def main():
