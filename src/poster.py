@@ -12,7 +12,7 @@ import pandas as pd
 from pptx.enum.text import PP_ALIGN
 
 from src.config import POSTER_DIR, TABLES_DIR
-from src.poster_layout import ACCENT, GREY, MARGIN, PAGE_H, PAGE_W, Poster, bold
+from src.poster_layout import ACCENT, GAP, GREY, LEFT_X, MARGIN, PAGE_H, PAGE_W, Poster, bold
 from src.split import load_split
 
 STUDENT_NUMBER = "XXXXXXXX"   # put the student number here before exporting
@@ -64,6 +64,7 @@ def build(poster, data):
     n_total = n_train + n_val + n_test
     season = data["season"]
     winter, summer = round(season["winter"] * 100), round(season["summer"] * 100)
+    n_models = len(results)
 
     # 1. header with the student number
     poster.text(MARGIN, 0.9, 12, [[("Student number: ", {"bold": True, "size": 16}),
@@ -76,7 +77,44 @@ def build(poster, data):
                 [[(f"Logistic regression, decision tree and neural network compared on {n_total} monitored "
                    "city blocks (fictional data)", {"size": 15, "color": GREY})]])
     top = 4.5
-    return top
+
+    def method(x, y, w):
+        steps = [
+            ("Explore: ", f"{n_total} blocks, {data['failure_rate']:.1%} failures; histograms of every variable."),
+            ("Clean: ", "fixed typos and impossible values, dropped inspector_id."),
+            ("Split: ", f"60/20/20 train/validation/test ({n_train}/{n_val}/{n_test}), stratified [2]."),
+            ("Prepare (train only): ", "median fill, scaling, one-hot encoding."),
+            ("Train: ", f"{n_models} models across the 3 types, in Python with scikit-learn [1]."),
+            ("Tune: ", f"compare all {n_models} on the validation set using F1 [3]."),
+            ("Select: ", "best validation F1; on a tie, the simpler model [4]."),
+            ("Test: ", "retrain on train + validation, test once on the test set."),
+            ("Explain: ", "permutation importance of each variable [5]."),
+        ]
+        paras = [[(f"{i}.\t", {"bold": True, "color": ACCENT}), bold(head), (body, {})]
+                 for i, (head, body) in enumerate(steps, 1)]
+        return poster.text(x, y, w, paras, hanging=0.6, space_after=0.08)
+
+    def variables(x, y, w):
+        rows = [
+            ["Variable", "Treated as"],
+            ["material_flexibility, structural_mass_ratio, recent_precipitation, "
+             "infrastructure_age, surface_debris, vibration_exposure, asset_density",
+             "Numeric (continuous)"],
+            ["moisture_stress (steps of 0.01)", "Numeric (discrete)"],
+            ["inspection_season, inspection_window", "Categorical"],
+            ["failure", "Categorical (target)"],
+            ["inspector_id", "Not used (record ID)"],
+        ]
+        h = poster.table(x, y, [w - 4.9, 4.9], rows, header_cols=0) + 0.25
+        h += poster.text(x, y + h, w, [[bold("Consequence: "),
+            ("season is categorical (one-hot), so each season gets its own effect. As a number 1 to 4 "
+             f"it would imply a false order and miss the real pattern: {winter}% failures in winter, "
+             f"{summer}% in summer.", {})]])
+        return h
+
+    y = poster.section(LEFT_X, top, 2, "Method: the steps we followed", method)
+    y = poster.section(LEFT_X, y, 3, "Variables and how they were treated", variables)
+    return y - GAP
 
 
 def main():
