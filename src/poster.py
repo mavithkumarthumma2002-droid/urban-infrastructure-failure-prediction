@@ -10,6 +10,7 @@ import json
 
 import pandas as pd
 from pptx.enum.text import PP_ALIGN
+from pptx.util import Cm
 
 from src.config import FIGURES_DIR, POSTER_DIR, TABLES_DIR
 from src.poster_layout import (ACCENT, GAP, GREY, LEFT_X, MARGIN, PAGE_H, PAGE_W, RIGHT_X,
@@ -198,6 +199,9 @@ def build(poster, data):
             poster.text(bx, y + h + 1.15, tw, [name], align=PP_ALIGN.CENTER, space_after=0)
         return h + th
 
+    def references(x, y, w):
+        return poster.text(x, y, w, REFERENCES, space_after=0.08)
+
     y = poster.section(LEFT_X, top, 2, "Method: the steps we followed", method)
     y = poster.section(LEFT_X, y, 3, "Variables and how they were treated", variables)
     y = poster.section(LEFT_X, y, 4, "Data cleaning with a histogram", cleaning)
@@ -205,7 +209,13 @@ def build(poster, data):
 
     y = poster.section(RIGHT_X, top, 5, "Models, hyperparameters and metric", models)
     y = poster.section(RIGHT_X, y, 6, "Final model and test results", final_model)
-    return max(left_bottom, y - GAP)
+    right_bottom = poster.section(RIGHT_X, y, 8, "References", references) - GAP
+
+    # stretch the last card on the right so both columns end at the same height
+    bottom = max(left_bottom, right_bottom)
+    if right_bottom < bottom:
+        poster.last_card.height = Cm(poster.last_card.height.cm + bottom - right_bottom)
+    return bottom
 
 
 def main():
