@@ -12,8 +12,8 @@ import pandas as pd
 from pptx.enum.text import PP_ALIGN
 
 from src.config import FIGURES_DIR, POSTER_DIR, TABLES_DIR
-from src.poster_layout import (ACCENT, GAP, GREY, LEFT_X, MARGIN, PAGE_H, PAGE_W, RIGHT_X, Poster,
-                               bold)
+from src.poster_layout import (ACCENT, GAP, GREY, LEFT_X, MARGIN, PAGE_H, PAGE_W, RIGHT_X,
+                               WHITE, Poster, bold)
 from src.split import load_split
 
 STUDENT_NUMBER = "XXXXXXXX"   # put the student number here before exporting
@@ -168,12 +168,43 @@ def build(poster, data):
              "small to large, to span under- to over-fitting [2].", {})]])
         return h
 
+    def final_model(x, y, w):
+        best_f1 = results["Validation F1"].max()
+        caught, failures = s["tp"], s["tp"] + s["fn"]
+        h = poster.text(x, y, w, [[bold("Logistic regression (C = 10) "),
+            (f"tied with the neural network (validation F1 {best_f1:.3f}), so we chose it as the simpler, "
+             f"more explainable model [4]. Retrained on train + validation, tested once on {n_test} "
+             "unseen blocks.", {})]])
+        h += 0.15
+        pic_w = 6.4
+        pic_h = poster.picture(FIGURES_DIR / "poster_confusion_matrix.png", x, y + h, pic_w)
+        text_h = poster.text(x + pic_w + 0.3, y + h + 0.2, w - pic_w - 0.3, [
+            [bold("What it tells us: "), (f"the model catches {caught} of {failures} failures "
+                                          f"({caught / failures:.0%}) with only {s['fp']} false alarms, so it "
+                                          "is useful for ranking blocks for inspection.", {})],
+            (f"The {s['fn']} missed failures are the costly error; a lower threshold would catch more, at "
+             "the price of more false alarms. Test F1 is a little below validation, as expected."),
+        ])
+        h += max(pic_h, text_h + 0.2) + 0.2
+
+        tiles = [("Test accuracy", s["accuracy"]), ("Test precision", s["precision"]),
+                 ("Test recall", s["recall"]), ("Test F1", s["f1"])]
+        tw, th = (w - 3 * 0.25) / 4, 1.75
+        for i, (name, value) in enumerate(tiles):
+            bx = x + i * (tw + 0.25)
+            poster.box(bx, y + h, tw, th, WHITE, radius=0.08)
+            poster.text(bx, y + h + 0.1, tw, [[(f"{value:.2f}", {"bold": True, "size": 24, "color": ACCENT})]],
+                        align=PP_ALIGN.CENTER, space_after=0)
+            poster.text(bx, y + h + 1.15, tw, [name], align=PP_ALIGN.CENTER, space_after=0)
+        return h + th
+
     y = poster.section(LEFT_X, top, 2, "Method: the steps we followed", method)
     y = poster.section(LEFT_X, y, 3, "Variables and how they were treated", variables)
     y = poster.section(LEFT_X, y, 4, "Data cleaning with a histogram", cleaning)
     left_bottom = poster.section(LEFT_X, y, 7, "Extra insight: what drives failure?", insight) - GAP
 
     y = poster.section(RIGHT_X, top, 5, "Models, hyperparameters and metric", models)
+    y = poster.section(RIGHT_X, y, 6, "Final model and test results", final_model)
     return max(left_bottom, y - GAP)
 
 
