@@ -8,7 +8,7 @@ everything once first.
 """
 import sys
 
-from src import baseline, charts, cleaning, data, evaluate, models, split
+from src import baseline, charts, cleaning, data, evaluate, models, poster, split
 
 STEPS = {
     "explore": data.main,
@@ -18,6 +18,7 @@ STEPS = {
     "models": models.main,
     "evaluate": evaluate.main,
     "charts": charts.main,
+    "poster": poster.main,
 }
 
 
