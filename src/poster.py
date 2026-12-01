@@ -171,11 +171,16 @@ def build(poster, data):
 
     def final_model(x, y, w):
         best_f1 = results["Validation F1"].max()
+        winner = s["model"].split(" (")[0]
+        tied = results[(results["Validation F1"] == best_f1) & (results["Model"] != winner)]["Model"].unique()
+        if len(tied):
+            why = (f"tied with the {' and '.join(t.lower() for t in tied)} (validation F1 {best_f1:.3f}), "
+                   "so we chose it as the simpler, more explainable model [4].")
+        else:
+            why = f"had the best validation F1 ({best_f1:.3f}) [4]."
         caught, failures = s["tp"], s["tp"] + s["fn"]
-        h = poster.text(x, y, w, [[bold("Logistic regression (C = 10) "),
-            (f"tied with the neural network (validation F1 {best_f1:.3f}), so we chose it as the simpler, "
-             f"more explainable model [4]. Retrained on train + validation, tested once on {n_test} "
-             "unseen blocks.", {})]])
+        h = poster.text(x, y, w, [[bold(s["model"] + " "),
+            (f"{why} Retrained on train + validation, tested once on {n_test} unseen blocks.", {})]])
         h += 0.15
         pic_w = 6.4
         pic_h = poster.picture(FIGURES_DIR / "poster_confusion_matrix.png", x, y + h, pic_w)
