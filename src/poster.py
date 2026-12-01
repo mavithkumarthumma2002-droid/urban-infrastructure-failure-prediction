@@ -12,7 +12,8 @@ import pandas as pd
 from pptx.enum.text import PP_ALIGN
 
 from src.config import FIGURES_DIR, POSTER_DIR, TABLES_DIR
-from src.poster_layout import ACCENT, GAP, GREY, LEFT_X, MARGIN, PAGE_H, PAGE_W, Poster, bold
+from src.poster_layout import (ACCENT, GAP, GREY, LEFT_X, MARGIN, PAGE_H, PAGE_W, RIGHT_X, Poster,
+                               bold)
 from src.split import load_split
 
 STUDENT_NUMBER = "XXXXXXXX"   # put the student number here before exporting
@@ -131,11 +132,49 @@ def build(poster, data):
              "stresses also peak in summer, so they add little on top of season.", {})]])
         return h
 
+    def f1_rows(family, label):
+        sub = results[results["Model"] == family]
+        values = [p.split("=")[1] for p in sub["Hyperparameters"]]
+        f1 = [f"{v:.3f}" for v in sub["Validation F1"]]
+        best_col = int(sub["Validation F1"].values.argmax()) + 1
+        return [[label] + values, ["Val. F1"] + f1], {(1, best_col)}
+
+    def models(x, y, w):
+        h = poster.text(x, y, w, [[bold("Metric: "), ("validation F1 for the failure class. Best of each "
+                                                      "model type in orange.", {})]])
+        for family, label in [("Logistic regression", "C"), ("Decision tree", "max_depth")]:
+            h += 0.1
+            h += poster.text(x, y + h, w, [[bold(family)]], space_after=0.06)
+            rows, best = f1_rows(family, label)
+            n = len(rows[0]) - 1
+            h += poster.table(x, y + h, [2.4] + [(w - 2.4) / n] * n, rows, highlight=best)
+
+        # the network has two hyperparameters, so show it as a grid
+        h += 0.1
+        h += poster.text(x, y + h, w, [[bold("Neural network")]], space_after=0.06)
+        nn = results[results["Model"] == "Neural network"].copy()
+        nn["hidden"] = nn["Hyperparameters"].str.extract(r"hidden=(\(.*?\))")[0]
+        nn["alpha"] = nn["Hyperparameters"].str.extract(r"alpha=([\d.]+)")[0]
+        grid = nn.pivot(index="hidden", columns="alpha", values="Validation F1")
+        grid = grid.loc[nn["hidden"].unique(), nn["alpha"].unique()]
+        rows = [["hidden \\ alpha"] + list(grid.columns)]
+        rows += [[idx] + [f"{v:.3f}" for v in grid.loc[idx]] for idx in grid.index]
+        r, c = divmod(int(grid.values.argmax()), grid.shape[1])
+        h += poster.table(x, y + h, [3.6] + [(w - 3.6) / 3] * 3, rows, highlight={(r + 1, c + 1)})
+
+        h += 0.25
+        h += poster.text(x, y + h, w, [[bold("Choice of values: "),
+            ("C and alpha in steps of x10, as their effect is multiplicative; depth and hidden size from "
+             "small to large, to span under- to over-fitting [2].", {})]])
+        return h
+
     y = poster.section(LEFT_X, top, 2, "Method: the steps we followed", method)
     y = poster.section(LEFT_X, y, 3, "Variables and how they were treated", variables)
     y = poster.section(LEFT_X, y, 4, "Data cleaning with a histogram", cleaning)
     left_bottom = poster.section(LEFT_X, y, 7, "Extra insight: what drives failure?", insight) - GAP
-    return left_bottom
+
+    y = poster.section(RIGHT_X, top, 5, "Models, hyperparameters and metric", models)
+    return max(left_bottom, y - GAP)
 
 
 def main():
