@@ -4,77 +4,97 @@ Machine Learning assignment, Autumn 2026.
 
 Predicting whether a city block will have a localised infrastructure failure
 (1) or not (0) from environmental, structural and operational measurements.
-Three model types will be compared: logistic regression, a decision tree and
-a neural network. The results go on a single A3 infographic poster.
+Three model types are compared: **logistic regression**, a **decision tree**
+and a **neural network**. The final deliverable is a single A3 infographic poster.
 
 The data is fictional (456 city blocks, `data/urbandata.csv`).
 
-## Data cleaning
-
-Problems found while exploring the data and what was done about them:
-
-- `inspection_season` had one "sumer" and `inspection_window` one "morni7ng".
-  Both fixed, and any other unknown category now stops the run with an error.
-- Two blocks had `material_flexibility` = 91.16 when every other value is
-  between 25 and 40.5. Set to missing (the rest of those rows is kept).
-- `inspector_id` is only the ID of the engineer who checked the record, so
-  it is dropped.
-- 13 cells are missing after this. They are filled with the training-set
-  median inside the model pipeline later, so the test data can't leak in.
-
-## Split and metric
-
-- 60% train, 20% validation, 20% test (273 / 91 / 92 rows), stratified on
-  `failure` so every part keeps about 37% failures. The test set is only
-  used once, at the very end.
-- Median fill, scaling and one-hot encoding happen inside a scikit-learn
-  pipeline that is fitted on the training rows only.
-- Models are compared on F1 for the failure class. A dummy model that always
-  predicts "no failure" already gets 64% accuracy on the validation set but
-  an F1 of 0, so accuracy on its own would be misleading.
-
-## Models tried
-
-23 settings across the three model types, all scored on the validation set:
-
-- Logistic regression: C = 0.01, 0.1, 1, 10, 100
-- Decision tree: max_depth = 2, 3, 4, 5, 8, no limit
-- Neural network: hidden layers (5), (10), (20), (10, 10) x alpha 0.0001, 0.01, 1.0
-
-C and alpha go up in steps of x10 because their effect is multiplicative;
-depth and hidden size go from small (underfitting) to large (overfitting).
-Best of each type: logistic regression C=10 (F1 0.939), neural network (20,)
-alpha=1.0 (F1 0.939), decision tree max_depth=4 (F1 0.886).
-
 ## Results
 
-Logistic regression (C=10) and the neural network tie on validation F1, so
-the simpler, easier to explain logistic regression was chosen. It was
-retrained on train + validation and tested once on the 92 test blocks:
+| | |
+|---|---|
+| Final model | Logistic regression (C = 10) |
+| Validation F1 | 0.939 (tied with the neural network, the simpler model was chosen) |
+| Test accuracy | 0.924 |
+| Test F1 | 0.896 |
+| Failures caught on test set | 30 of 34, with 3 false alarms out of 58 |
 
-| Accuracy | Precision | Recall | F1 |
-|---|---|---|---|
-| 0.924 | 0.909 | 0.882 | 0.896 |
+The strongest predictor by far is the inspection season: 3% of winter blocks
+failed against 86% of summer blocks.
 
-30 of 34 failures caught, 3 false alarms out of 58 safe blocks. Permutation
-importance shows the inspection season matters far more than anything else:
-3% of winter blocks failed against 86% of summer blocks.
+## Project structure
+
+```
+data/
+  urbandata.csv          raw data
+  processed/             cleaned data and the train / validation / test split
+src/
+  config.py              paths and settings
+  data.py                loading, checks, summary, histograms
+  cleaning.py            typos, impossible values, dropping inspector_id
+  split.py               60/20/20 stratified split
+  preprocessing.py       median fill, scaling, one-hot encoding (pipeline)
+  baseline.py            dummy model and default logistic regression
+  models.py              logistic regression, decision tree, neural network tuning
+  evaluate.py            final model, test set results, permutation importance
+  charts.py              charts redrawn at poster size
+  poster_layout.py       python-pptx helpers for the poster
+  poster.py              builds the A3 poster
+outputs/
+  figures/               all charts
+  tables/                results tables and summaries
+poster/                  poster.pptx and poster.pdf
+tests/                   pytest tests
+main.py                  runs the whole pipeline
+```
 
 ## How to run
 
-Python 3.9 or newer, from the project root:
+Python 3.9 or newer.
 
 ```
 pip install -r requirements.txt
 python main.py
 ```
 
-`python main.py` runs every step in order, or name the steps to run,
-e.g. `python main.py models evaluate`. Charts go to `outputs/figures/` and
-tables to `outputs/tables/`.
+`python main.py` runs every step in order. Single steps can be run by name,
+e.g. `python main.py models evaluate`. The steps are: explore, clean, split,
+baseline, models, evaluate, charts, poster.
+
+The poster step exports the PDF through PowerPoint, so it needs Windows with
+PowerPoint installed. Without it, `poster/poster.pptx` is still created and
+can be saved as PDF by hand.
 
 ## Tests
 
 ```
 python -m pytest
 ```
+
+The tests cover data loading errors, each cleaning step, the split (sizes, no
+overlap, stratification, no leakage from the imputer), the model grid and
+tie-break rule, the test metrics, and the poster rules from the brief
+(A3, one page, nothing under 12pt).
+
+## Method
+
+1. Explore the data and plot histograms to find errors.
+2. Clean: fix `sumer`/`morni7ng`, set the two 91.16 `material_flexibility`
+   values to missing, drop `inspector_id`.
+3. Split 60/20/20 (train/validation/test), stratified on `failure`.
+4. Inside a pipeline fitted on training data only: median fill, scaling,
+   one-hot encoding of season and time window.
+5. Compare 23 models on the validation set using F1 for the failure class
+   (accuracy is misleading with 37% failures: a model that never predicts a
+   failure already gets 64%).
+6. Pick the best, retrain on train + validation, test once on the test set.
+7. Permutation importance to see which variables matter.
+
+## References
+
+- Pedregosa, F. et al. (2011) Scikit-learn: machine learning in Python. *JMLR*, 12, 2825-2830.
+- Hastie, T., Tibshirani, R. and Friedman, J. (2009) *The Elements of Statistical Learning*. 2nd edn. Springer.
+- Saito, T. and Rehmsmeier, M. (2015) The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. *PLoS ONE*, 10(3), e0118432.
+- Domingos, P. (2012) A few useful things to know about machine learning. *Communications of the ACM*, 55(10), 78-87.
+- Breiman, L. (2001) Random forests. *Machine Learning*, 45, 5-32.
+- Hunter, J.D. (2007) Matplotlib: a 2D graphics environment. *Computing in Science & Engineering*, 9(3), 90-95.
