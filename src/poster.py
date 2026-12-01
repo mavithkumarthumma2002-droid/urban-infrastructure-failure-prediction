@@ -218,6 +218,29 @@ def build(poster, data):
     return bottom
 
 
+def export_pdf(pptx_file, pdf_file):
+    """Save the pptx as PDF through PowerPoint. Returns True if it worked."""
+    try:
+        import win32com.client
+    except ImportError:
+        print("pywin32 not installed, can't export the PDF automatically")
+        return False
+
+    app = None
+    try:
+        app = win32com.client.Dispatch("PowerPoint.Application")
+        deck = app.Presentations.Open(str(pptx_file), True, False, False)   # read only, no window
+        deck.SaveAs(str(pdf_file), 32)                                      # 32 = PDF format
+        deck.Close()
+        return True
+    except Exception as err:   # PowerPoint missing, file open somewhere else, etc.
+        print(f"PDF export failed: {err}")
+        return False
+    finally:
+        if app is not None and app.Presentations.Count == 0:
+            app.Quit()
+
+
 def main():
     if STUDENT_NUMBER == "XXXXXXXX":
         print("Reminder: STUDENT_NUMBER is still the placeholder")
@@ -231,6 +254,10 @@ def main():
 
     poster.save(PPTX_FILE, title="Predicting Urban Infrastructure Failure")
     print("Saved", PPTX_FILE.name)
+    if export_pdf(PPTX_FILE, PDF_FILE):
+        print("Saved", PDF_FILE.name)
+    else:
+        print("Open poster.pptx in PowerPoint and use File > Save As > PDF instead.")
 
 
 if __name__ == "__main__":
