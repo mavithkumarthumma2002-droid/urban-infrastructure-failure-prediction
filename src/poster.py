@@ -211,15 +211,18 @@ def build(poster, data):
     y = poster.section(LEFT_X, y, 3, "Variables and how they were treated", variables)
     y = poster.section(LEFT_X, y, 4, "Data cleaning with a histogram", cleaning)
     left_bottom = poster.section(LEFT_X, y, 7, "Extra insight: what drives failure?", insight) - GAP
+    left_card = poster.last_card
 
     y = poster.section(RIGHT_X, top, 5, "Models, hyperparameters and metric", models)
     y = poster.section(RIGHT_X, y, 6, "Final model and test results", final_model)
     right_bottom = poster.section(RIGHT_X, y, 8, "References", references) - GAP
+    right_card = poster.last_card
 
-    # stretch the last card on the right so both columns end at the same height
+    # stretch the last card of the shorter column so both columns end level
     bottom = max(left_bottom, right_bottom)
-    if right_bottom < bottom:
-        poster.last_card.height = Cm(poster.last_card.height.cm + bottom - right_bottom)
+    for card, col_bottom in [(left_card, left_bottom), (right_card, right_bottom)]:
+        if col_bottom < bottom:
+            card.height = Cm(card.height.cm + bottom - col_bottom)
     return bottom
 
 
